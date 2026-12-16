@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pelvic Floor Coach</title>
-<meta name="claude:search" content="A guided pelvic floor exercise timer for morning, lunch and evening sessions. Follow a ring through ten quick contractions then ten slow ten-second holds with a breath-in cue, with distinct sounds for squeeze and relax. Similar to a Kegel trainer app.">
+<meta name="claude:search" content="A guided pelvic floor exercise timer for morning, lunch and evening sessions. Follow a ring through ten quick contractions then ten slow ten-second holds with a breath-in cue, and log each session in a seven-day history, with distinct sounds for squeeze and relax. Similar to a Kegel trainer app.">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE tender, calm, encouraging
@@ -52,10 +52,35 @@ button:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
 
 </div>
 
+<style>
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.slot{background:var(--soft);padding:10px 4px;font-weight:600;font-size:14px;line-height:1.2}
+.slot small{display:block;font-weight:400;font-size:12px;opacity:.8}
+.slot.on{background:var(--rose);color:#fff}
+.hist{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}.hist td,.hist th{padding:6px 4px;text-align:center;border-top:1px solid var(--line)}
+.hist th{font-weight:600;color:var(--mut);border:0;font-size:12px}.hist td:first-child{text-align:left;white-space:nowrap}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--line)}.dot.on{background:var(--rose)}
+</style>
+<div class="card"><h2>Today's log</h2>
+ <div class="slots" id="slots"></div>
+ <div class="mut" style="margin-top:8px">Finished sessions log themselves. Tap to add or remove one by hand.</div>
+ <table class="hist"><thead><tr><th>Day</th><th>Morning</th><th>Lunch</th><th>Evening</th></tr></thead><tbody id="hist"></tbody></table>
+ <div class="mut" id="sum" style="margin-top:8px"></div>
+</div>
+
 <script>{
 const K='pfc3',$=id=>document.getElementById(id);
-let S={sound:true};try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+let S={sound:true,log:{}};try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const day=d=>{d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const KS=['m','n','e'];
+const fmt=ts=>new Date(ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+function rLog(){const t=S.log[day()]||{};
+ $('slots').innerHTML=KS.map(k=>`<button class="slot${t[k]?' on':''}" data-k="${k}">${t[k]?'✓ ':''}${plans[k].name}<small>${t[k]?fmt(t[k]):'Not done'}</small></button>`).join('');
+ let rows='',tot=0;for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);const l=S.log[day(d)]||{};KS.forEach(k=>tot+=l[k]?1:0);
+  rows+=`<tr><td>${i?d.toLocaleDateString([],{weekday:'short',day:'numeric'}):'Today'}</td>${KS.map(k=>`<td><span class="dot${l[k]?' on':''}"></span></td>`).join('')}</tr>`}
+ $('hist').innerHTML=rows;$('sum').textContent=`${tot} of 21 sessions in the last 7 days`}
+function logS(k,on){const d=day(),t=S.log[d]=S.log[d]||{};if(on)t[k]=Date.now();else delete t[k];save();rLog()}
 const HOLD=10,RELAX=5,QR=3,N=10;
 const plans={m:{name:'Morning'},n:{name:'Lunch'},e:{name:'Evening'}};
 const h=new Date().getHours();let ses=h<11?'m':h<16?'n':'e';
@@ -86,13 +111,14 @@ async function session(){const p=plans[ses],tot=N*2;let n=0;
   await phase('sq','Squeeze & lift',HOLD,`Slow ${i} of ${N}`,++n/tot,'hold');
   $('tip').textContent='Let everything go completely.';
   await phase('','Relax fully',RELAX,`Slow ${i} of ${N}`,n/tot,'relax')}
- const r=$('ring');r.className='ring';
- $('cue').textContent='Done';$('cnt').textContent='✓';$('sub').textContent=`${p.name} session complete`;$('tip').textContent='Lovely work. See you at the next session.';beep('done')}
+ logS(ses,true);const r=$('ring');r.className='ring';
+ $('cue').textContent='Done';$('cnt').textContent='✓';$('sub').textContent=`${p.name} session logged`;$('tip').textContent='Lovely work. See you at the next session.';beep('done')}
 $('go').onclick=async()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
  run=1;$('go').hidden=true;$('stop').hidden=false;try{await session()}catch(e){$('ring').className='ring';$('cue').textContent='Paused';$('cnt').textContent='';$('sub').textContent='Tap start to begin again'}
  run=0;$('go').hidden=false;$('stop').hidden=true;$('go').textContent='Start again'};
 $('stop').onclick=()=>{run=0};
 const rs=()=>$('snd').textContent=S.sound?'Sound on':'Sound off';
 $('snd').onclick=()=>{S.sound=!S.sound;save();rs()};
-rPlan();rs();
+$('slots').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;logS(k,!(S.log[day()]||{})[k])};
+rPlan();rLog();rs();
 }</script></body></html>
