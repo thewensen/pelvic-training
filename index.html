@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pelvic Floor Coach</title>
-<meta name="claude:search" content="A guided pelvic floor exercise timer with morning, noon and evening sessions. Follow a breathing ring through slow holds, quick squeezes and relaxation breaths, with distinct sounds for squeeze and relax. Similar to a Kegel trainer app.">
+<meta name="claude:search" content="A guided pelvic floor exercise timer for morning, lunch and evening sessions. Follow a ring through ten quick contractions then ten slow ten-second holds with a breath-in cue, with distinct sounds for squeeze and relax. Similar to a Kegel trainer app.">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE tender, calm, encouraging
@@ -21,7 +21,7 @@ button{font:inherit;min-height:44px;border-radius:14px;border:0;cursor:pointer;c
 button:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><div class="wrap">
-<h1>Pelvic floor coach</h1><div class="mut">Morning · noon · evening</div>
+<h1>Pelvic floor coach</h1><div class="mut">Morning · lunch · evening</div>
 
 <style>
 .timer{display:grid;place-items:center;text-align:center;padding:20px 18px}
@@ -39,7 +39,7 @@ button:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
 .pri{background:var(--rose);color:#fff;font-weight:700;padding:0 28px}.sec{background:var(--soft);padding:0 18px}
 </style>
 <div class="card timer">
- <div class="seg" id="seg"><button data-s="m">Morning</button><button data-s="n">Noon</button><button data-s="e">Evening</button></div>
+ <div class="seg" id="seg"><button data-s="m">Morning</button><button data-s="n">Lunch</button><button data-s="e">Evening</button></div>
  <div class="plan" id="plan"></div>
  <div class="ring" id="ring"><div class="blob"></div>
   <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="none" stroke="var(--line)" stroke-width="3"/><circle id="arc" cx="50" cy="50" r="47" fill="none" stroke="var(--rose)" stroke-width="3" stroke-linecap="round" stroke-dasharray="295.3" stroke-dashoffset="295.3"/></svg>
@@ -47,7 +47,7 @@ button:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
  <div class="sub" id="sub">Tap start when you're comfortable</div>
  <div class="mut" id="tip">Breathe normally. Keep glutes, thighs and tummy soft.</div>
  <div class="row"><button class="pri" id="go">Start session</button><button class="sec" id="stop" hidden>Stop</button><button class="sec" id="snd">Sound on</button></div>
- <div class="mut" style="margin-top:8px">Rising double beep = <b>squeeze</b> · soft falling tone = <b>relax</b> · low hum = <b>breathe</b></div>
+ <div class="mut" style="margin-top:8px">Rising double beep = <b>squeeze</b> · soft falling tone = <b>relax</b> · low hum = <b>breathe in</b></div>
 </div>
 
 </div>
@@ -56,11 +56,11 @@ button:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
 const K='pfc3',$=id=>document.getElementById(id);
 let S={sound:true};try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
-const HOLD=5,RELAX=7;
-const plans={m:{slow:8,quick:5,br:4,name:'Morning'},n:{slow:5,quick:5,br:3,name:'Noon'},e:{slow:5,quick:5,br:3,name:'Evening'}};
+const HOLD=10,RELAX=5,QR=3,N=10;
+const plans={m:{name:'Morning'},n:{name:'Lunch'},e:{name:'Evening'}};
 const h=new Date().getHours();let ses=h<11?'m':h<16?'n':'e';
-function rPlan(){[...$('seg').children].forEach(b=>b.classList.toggle('on',b.dataset.s==ses));const p=plans[ses];
- $('plan').innerHTML=`<span>${p.slow} slow · ${HOLD}s hold</span><span>${p.quick} quick</span><span>${p.br} breaths</span>`}
+function rPlan(){[...$('seg').children].forEach(b=>b.classList.toggle('on',b.dataset.s==ses));
+ $('plan').innerHTML=`<span>A: ${N} quick</span><span>B: ${N} slow · ${HOLD}s hold</span>`}
 $('seg').onclick=e=>{const b=e.target.closest('button');if(!b||run)return;ses=b.dataset.s;rPlan()};
 let ac,run=0;
 function tone(f,t0,d,type,v,f2){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}
@@ -74,17 +74,20 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function phase(mode,cue,secs,sub,frac,snd){if(!run)throw 0;const r=$('ring');r.classList.toggle('sq',mode=='sq');r.classList.toggle('br',mode=='in'||mode=='out');r.classList.toggle('in2',mode=='in');
  $('cue').textContent=cue;$('sub').textContent=sub;$('arc').style.strokeDashoffset=295.3*(1-frac);beep(snd);try{navigator.vibrate&&navigator.vibrate(mode=='sq'?120:40)}catch(e){}
  for(let s=secs;s>0;s--){if(!run)throw 0;$('cnt').textContent=s;await sleep(1000)}}
-async function session(){const p=plans[ses],slow=p.slow,tot=slow+p.quick+p.br;let n=0;
- $('tip').textContent='Gently squeeze and lift. Breathe normally throughout.';
- await phase('','Get ready',3,'Slow contractions',0,'ready');
- for(let i=1;i<=slow;i++){await phase('sq','Squeeze & lift',HOLD,`Slow ${i} of ${slow}`,++n/tot,'hold');await phase('','Relax fully',RELAX,'Let everything go',n/tot,'relax')}
- $('tip').textContent='Squeeze and lift quickly, then release completely.';
- await phase('','Quick ones next',3,'Quick contractions',n/tot,'ready');
- for(let i=1;i<=p.quick;i++){await phase('sq','Squeeze',1,`Quick ${i} of ${p.quick}`,++n/tot,'hold');await phase('','Release',3,`Quick ${i} of ${p.quick}`,n/tot,'relax')}
- $('tip').textContent='Let your belly expand. Imagine the pelvic floor softening as you breathe in.';
- for(let i=1;i<=p.br;i++){await phase('in','Breathe in',4,`Relaxed breath ${i} of ${p.br}`,n/tot,'breathe');await phase('out','Breathe out',6,`Relaxed breath ${i} of ${p.br}`,++n/tot,'')}
+async function session(){const p=plans[ses],tot=N*2;let n=0;
+ $('tip').textContent='Quickly squeeze and lift, hold about 1 second, then release completely.';
+ await phase('','Get ready',3,'A · Quick contractions',0,'ready');
+ for(let i=1;i<=N;i++){await phase('sq','Squeeze',1,`Quick ${i} of ${N}`,++n/tot,'hold');await phase('','Release & rest',QR,`Quick ${i} of ${N}`,n/tot,'relax')}
+ await phase('','Slow ones next',4,'B · Slow contractions',n/tot,'ready');
+ for(let i=1;i<=N;i++){
+  $('tip').textContent='Breathe in and let the pelvic floor relax.';
+  await phase('in','Breathe in · relax',3,`Slow ${i} of ${N}`,n/tot,'breathe');
+  $('tip').textContent='Breathe out and gently squeeze around vagina and back passage — lift up and in. Keep breathing.';
+  await phase('sq','Squeeze & lift',HOLD,`Slow ${i} of ${N}`,++n/tot,'hold');
+  $('tip').textContent='Let everything go completely.';
+  await phase('','Relax fully',RELAX,`Slow ${i} of ${N}`,n/tot,'relax')}
  const r=$('ring');r.className='ring';
- $('cue').textContent='Done';$('cnt').textContent='✓';$('sub').textContent=`${p.name} session logged`;$('tip').textContent='Lovely work. No extra squeezing needed until the next session.';beep('done')}
+ $('cue').textContent='Done';$('cnt').textContent='✓';$('sub').textContent=`${p.name} session complete`;$('tip').textContent='Lovely work. See you at the next session.';beep('done')}
 $('go').onclick=async()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
  run=1;$('go').hidden=true;$('stop').hidden=false;try{await session()}catch(e){$('ring').className='ring';$('cue').textContent='Paused';$('cnt').textContent='';$('sub').textContent='Tap start to begin again'}
  run=0;$('go').hidden=false;$('stop').hidden=true;$('go').textContent='Start again'};
